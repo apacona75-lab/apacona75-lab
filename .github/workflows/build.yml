@@ -1,0 +1,29 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader /tmp/aml
+          mkdir jni
+          cp main.cpp jni/
+          cp -r /tmp/aml/mod jni/
+          cat > jni/Android.mk <<'EOF'
+          LOCAL_PATH := $(call my-dir)
+          include $(CLEAR_VARS)
+          LOCAL_MODULE := FPDrive
+          LOCAL_SRC_FILES := main.cpp mod/logger.cpp
+          LOCAL_C_INCLUDES := $(LOCAL_PATH)
+          LOCAL_CPPFLAGS := -std=c++17 -O2
+          LOCAL_LDLIBS := -llog
+          include $(BUILD_SHARED_LIBRARY)
+          EOF
+      - name: Build
+        run: $ANDROID_NDK_LATEST_HOME/ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk APP_ABI=armeabi-v7a APP_PLATFORM=android-21 APP_STL=c++_static
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FPDrive
+          path: libs/armeabi-v7a/libFPDrive.so
